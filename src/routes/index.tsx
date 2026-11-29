@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import portraitUrl from "@/assets/fares-hero.webp";
 import { useServerFn } from "@tanstack/react-start";
 import { Button } from "@/components/ui/button";
@@ -27,6 +27,33 @@ export const Route = createFileRoute("/")({
 function Index() {
   const { language, setLanguage, t } = useLanguage();
   const shows = Route.useLoaderData();
+  useEffect(() => {
+    // Animated by hand: browsers skip CSS smooth scrolling when the OS has animations turned off.
+    const onClick = (event: MouseEvent) => {
+      const link = (event.target as Element).closest?.("a[href^=\"#\"]");
+      const hash = link?.getAttribute("href");
+      const target = hash && hash.length > 1 ? document.getElementById(hash.slice(1)) : null;
+      if (!hash || !target || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey) return;
+      event.preventDefault();
+      const start = window.scrollY;
+      const end = Math.min(
+        target.getBoundingClientRect().top + start - (parseFloat(getComputedStyle(target).scrollMarginTop) || 0),
+        document.documentElement.scrollHeight - window.innerHeight,
+      );
+      const duration = 700;
+      const startTime = performance.now();
+      const step = (now: number) => {
+        const p = Math.min((now - startTime) / duration, 1);
+        const eased = p < 0.5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2;
+        window.scrollTo({ top: start + (end - start) * eased, behavior: "instant" });
+        if (p < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+      history.replaceState(history.state, "", hash);
+    };
+    document.addEventListener("click", onClick);
+    return () => document.removeEventListener("click", onClick);
+  }, []);
   return (
     <div className="min-h-screen bg-background font-sans text-foreground">
       <header className="site-header sticky top-0 z-20 bg-primary text-primary-foreground">
